@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Results | OES</title>
+    <link rel="stylesheet" href="../css/style.css?v=1.1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <div class="logo-icon"><i class="fas fa-graduation-cap"></i></div>
+                <h1>OES Portal</h1>
+                <p>Student Area</p>
+            </div>
+            
+            <div class="sidebar-nav">
+                <div class="nav-section-title">Menu</div>
+                <a href="dashboard.html" class="nav-item">
+                    <i class="fas fa-home nav-icon"></i> Dashboard
+                </a>
+                <a href="available-exams.html" class="nav-item">
+                    <i class="fas fa-file-alt nav-icon"></i> Available Exams
+                </a>
+                <a href="my-results.html" class="nav-item active">
+                    <i class="fas fa-chart-line nav-icon"></i> My Results
+                </a>
+            </div>
+            <div class="sidebar-footer">
+                <div class="user-card">
+                    <div class="user-avatar" style="background: linear-gradient(135deg, #6366f1, #4f46e5);">S</div>
+                    <div class="user-info">
+                        <div class="user-name" id="sidebarName">Student</div>
+                        <div class="user-role">OES Student</div>
+                    </div>
+                </div>
+                <form action="../LogoutServlet" method="POST">
+                    <button type="submit" class="logout-btn">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="topbar">
+                <div class="topbar-title">
+                    <h2>My Results</h2>
+                    <p>A complete record of your past examination performances.</p>
+                </div>
+            </header>
+
+            <div class="page-content">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon blue"><i class="fas fa-clipboard-list"></i></div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="sumTotal">0</div>
+                            <div class="stat-label">Total Attempts</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon green"><i class="fas fa-check"></i></div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="sumPassed" style="color: var(--success);">0</div>
+                            <div class="stat-label">Passed</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon red"><i class="fas fa-times"></i></div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="sumFailed" style="color: var(--danger);">0</div>
+                            <div class="stat-label">Failed</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon purple"><i class="fas fa-percentage"></i></div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="sumAvg">0%</div>
+                            <div class="stat-label">Average Score</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h3>Examination History</h3>
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Exam ID</th>
+                                    <th>Score</th>
+                                    <th style="width: 250px;">Percentage</th>
+                                    <th>Status</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody id="resultsTableBody">
+                                <tr><td colspan="6" style="text-align:center; padding: 40px;"><div class="spinner" style="margin:auto;"></div></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        fetch('../api/auth/me')
+            .then(res => {
+                if (!res.ok) throw new Error('Not authenticated');
+                return res.json();
+            })
+            .then(data => {
+                if (data.userType !== 'Student') { window.location.href = '../index.html'; return; }
+                if (document.getElementById('sidebarName')) {
+                    document.getElementById('sidebarName').textContent = data.fullName;
+                    const avatar = document.querySelector('.user-avatar');
+                    if (avatar) avatar.textContent = data.fullName.charAt(0).toUpperCase();
+                }
+                return fetch('../api/student/exams/results');
+            })
+            .then(res => res.json())
+            .then(data => {
+                const tbody = document.getElementById('resultsTableBody');
+
+                if (data.error) {
+                    tbody.innerHTML = `<tr><td colspan="6" class="no-data" style="color:var(--danger);">${data.error}</td></tr>`;
+                    return;
+                }
+
+                const results = data.results || [];
+                tbody.innerHTML = '';
+
+                if (results.length > 0) {
+                    const passed = results.filter(r => r.status === 'Pass').length;
+                    const avg = (results.reduce((s, r) => s + (r.percentage || 0), 0) / results.length).toFixed(1);
+                    
+                    document.getElementById('sumTotal').textContent = results.length;
+                    document.getElementById('sumPassed').textContent = passed;
+                    document.getElementById('sumFailed').textContent = results.length - passed;
+                    document.getElementById('sumAvg').textContent = avg + '%';
+
+                    results.forEach((result, i) => {
+                        const pct = (result.percentage || 0).toFixed(1);
+                        const dateStr = result.generatedAt ? new Date(result.generatedAt).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' }) : 'N/A';
+                        
+                        const isPass = result.status === 'Pass';
+                        const statusClass = isPass ? 'badge-success' : 'badge-danger';
+                        const barColor = isPass ? 'green' : 'red';
+
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>${i + 1}</td>
+                            <td style="font-weight: 600;">${result.examName}</td>
+                            <td><span style="font-weight:700;">${result.obtainedMarks}</span> <span style="color:var(--text-muted);">/ ${result.totalMarks}</span></td>
+                            <td>
+                                <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:2px; font-weight:600;">
+                                    <span>${pct}%</span>
+                                </div>
+                                <div class="pct-bar"><div class="pct-fill ${barColor}" style="width:${Math.min(pct, 100)}%;"></div></div>
+                            </td>
+                            <td><span class="badge ${statusClass}">${result.status}</span></td>
+                            <td style="color:var(--text-muted); font-size:12px;">${dateStr}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                } else {
+                    tbody.innerHTML = `
+                        <tr><td colspan="6">
+                            <div class="empty-state">
+                                <div class="empty-icon">📊</div>
+                                <h3>No Results Yet</h3>
+                                <p>Take an exam to see your performance here.</p>
+                                <a href="available-exams.html" class="btn btn-primary" style="margin-top:16px;">View Available Exams</a>
+                            </div>
+                        </td></tr>`;
+                }
+            })
+            .catch(err => {
+                if (err.message === 'Not authenticated') {
+                    window.location.href = '../index.html';
+                }
+            });
+    </script>
+</body>
+</html>

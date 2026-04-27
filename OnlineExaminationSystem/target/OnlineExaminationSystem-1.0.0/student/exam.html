@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exam Environment | OES</title>
+    <link rel="stylesheet" href="../css/style.css?v=1.1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { background: #f8fafc; }
+        
+        .exam-header {
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 40px;
+            display: flex; justify-content: space-between; align-items: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+        }
+
+        .exam-header h1 { font-size: 20px; font-weight: 700; color: var(--text); }
+        .exam-header .badge { font-size: 13px; padding: 6px 14px; background: var(--primary-glow); color: var(--primary); }
+
+        .timer-badge {
+            background: var(--surface);
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            padding: 8px 20px;
+            border-radius: 30px;
+            font-weight: 700;
+            font-size: 18px;
+            display: flex; align-items: center; gap: 10px;
+            box-shadow: 0 4px 12px var(--primary-glow);
+            transition: all 0.3s;
+        }
+
+        .timer-badge.warning {
+            border-color: var(--danger);
+            color: var(--danger);
+            animation: pulse 1s infinite;
+            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .exam-wrapper {
+            max-width: 860px;
+            margin: 40px auto 80px;
+            padding: 0 20px;
+        }
+
+        .progress-wrap { margin-bottom: 30px; }
+        .progress-text { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--text-muted); margin-bottom: 8px; }
+        .progress-bar { height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--primary), var(--primary-light)); width: 0%; transition: width 0.4s ease; }
+
+        .q-card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 32px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+        }
+
+        .q-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+        .q-header h3 { font-size: 16px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+        .q-marks { background: var(--surface-2); font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 6px; color: var(--text); }
+        
+        .q-text { font-size: 17px; font-weight: 500; color: var(--text); line-height: 1.6; margin-bottom: 24px; }
+
+        .options-list { display: flex; flex-direction: column; gap: 12px; }
+        
+        .opt-card {
+            display: flex; align-items: flex-start; gap: 16px;
+            padding: 16px 20px;
+            border-radius: 12px;
+            border: 2px solid #f1f5f9;
+            background: #f8fafc;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+        .opt-card:hover { background: #f1f5f9; border-color: #e2e8f0; }
+        .opt-card.selected { 
+            background: rgba(99, 102, 241, 0.05); 
+            border-color: var(--primary);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.05);
+        }
+        
+        .opt-card input[type="radio"] { 
+            margin-top: 4px;
+            transform: scale(1.4); 
+            accent-color: var(--primary); 
+            flex-shrink: 0;
+            cursor: pointer;
+        }
+        
+        .opt-content { display: flex; align-items: flex-start; gap: 8px; flex: 1; }
+        .opt-letter { font-weight: 700; color: var(--primary); flex-shrink: 0; margin-top: 2px; }
+        .opt-text { color: var(--text); font-size: 15px; line-height: 1.5; flex: 1; }
+
+        .exam-footer {
+            display: flex; justify-content: flex-end; gap: 16px;
+            margin-top: 40px; padding-top: 24px; border-top: 2px solid #f1f5f9;
+        }
+    </style>
+</head>
+<body>
+    <div class="exam-header">
+        <div>
+            <span class="badge">In Progress</span>
+            <h1 id="examTitle" style="margin-top: 6px;">Loading Environment...</h1>
+        </div>
+        <div class="timer-badge" id="timerContainer">
+            <i class="fas fa-stopwatch"></i> <span id="timerDisplay">--:--</span>
+        </div>
+    </div>
+    
+    <div class="exam-wrapper">
+        <div class="progress-wrap">
+            <div class="progress-text">
+                <span>Completion Progress</span>
+                <span id="progressText">0%</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" id="progressBar"></div></div>
+        </div>
+        
+        <form id="examForm">
+            <input type="hidden" name="examId" id="hiddenExamId" value="">
+            
+            <div id="questionsContainer">
+                <div class="loading-spinner">
+                    <div class="spinner"></div>
+                    <p>Fetching questions securely...</p>
+                </div>
+            </div>
+            
+            <div class="exam-footer" id="footerActions" style="display: none;">
+                <button type="button" class="btn btn-outline btn-lg" onclick="confirmExit()">
+                    <i class="fas fa-times"></i> Exit Exam
+                </button>
+                <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+                    <i class="fas fa-paper-plane"></i> Submit Assessment
+                </button>
+            </div>
+        </form>
+    </div>
+    
+    <script src="../js/exam.js"></script>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const examId = urlParams.get('examId');
+        
+        if (!examId) {
+            window.location.href = 'available-exams.html';
+        } else {
+            document.getElementById('hiddenExamId').value = examId;
+            
+            fetch(`../api/student/exam/questions?examId=${examId}`)
+                .then(res => { if (!res.ok) throw new Error('Not authenticated'); return res.json(); })
+                .then(data => {
+                    if (data.error) throw new Error(data.error);
+                    if (data.exam && data.exam.examName) document.getElementById('examTitle').textContent = data.exam.examName;
+                    
+                    const container = document.getElementById('questionsContainer');
+                    container.innerHTML = '';
+                    
+                    if (data.questions && data.questions.length > 0) {
+                        window.totalQuestionsCount = data.questions.length;
+                        document.getElementById('footerActions').style.display = 'flex';
+                        
+                        data.questions.forEach((q, index) => {
+                            const block = document.createElement('div');
+                            block.className = 'q-card';
+                            
+                            let optionsHtml = '';
+                            if (q.options && q.options.length > 0) {
+                                q.options.forEach(opt => {
+                                    let letter = typeof opt.optionLetter === 'number' ? String.fromCharCode(opt.optionLetter) : opt.optionLetter;
+                                    optionsHtml += `
+                                        <div class="opt-card" onclick="selectOption(this)">
+                                            <input type="radio" name="answer_${q.questionId}" value="${opt.optionId}" onchange="updateProgress()">
+                                            <div class="opt-content">
+                                                <span class="opt-letter">${letter}.</span>
+                                                <span class="opt-text">${opt.optionText}</span>
+                                            </div>
+                                        </div>
+                                    `;
+                                });
+                            }
+                            
+                            block.innerHTML = `
+                                <div class="q-header">
+                                    <h3>Question ${index + 1}</h3>
+                                    <span class="q-marks">${q.marks} Marks</span>
+                                </div>
+                                <div class="q-text">${q.questionText}</div>
+                                <div class="options-list">${optionsHtml}</div>
+                            `;
+                            container.appendChild(block);
+                        });
+                        
+                        if (data.exam && data.exam.durationMinutes) initializeExam(data.exam.durationMinutes);
+                    } else {
+                        container.innerHTML = '<div class="empty-state">No questions found.</div>';
+                    }
+                })
+                .catch(err => {
+                    if (err.message.includes('Not authenticated')) window.location.href = '../index.html';
+                });
+        }
+        
+        function selectOption(cardElement) {
+            const radio = cardElement.querySelector('input[type="radio"]');
+            if (radio) radio.checked = true;
+            cardElement.parentElement.querySelectorAll('.opt-card').forEach(c => c.classList.remove('selected'));
+            cardElement.classList.add('selected');
+            updateProgress();
+        }
+        
+        function updateProgress() {
+            if (!window.totalQuestionsCount) return;
+            const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+            const percentage = Math.round((answered / window.totalQuestionsCount) * 100);
+            document.getElementById('progressBar').style.width = percentage + '%';
+            document.getElementById('progressText').textContent = percentage + '%';
+        }
+    </script>
+</body>
+</html>

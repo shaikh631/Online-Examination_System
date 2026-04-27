@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Questions | OES Admin</title>
+    <link rel="stylesheet" href="../css/style.css?v=1.1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <div class="logo-icon"><i class="fas fa-shield-alt"></i></div>
+                <h1>OES Admin</h1>
+                <p>Management Portal</p>
+            </div>
+            
+            <div class="sidebar-nav">
+                <div class="nav-section-title">Core Modules</div>
+                <a href="dashboard.html" class="nav-item">
+                    <i class="fas fa-home nav-icon"></i> Dashboard
+                </a>
+                <a href="exams.html" class="nav-item">
+                    <i class="fas fa-book-open nav-icon"></i> Manage Exams
+                </a>
+                <a href="questions.html" class="nav-item active">
+                    <i class="fas fa-list-ul nav-icon"></i> Question Bank
+                </a>
+                
+                <div class="nav-section-title">Reports</div>
+                <a href="results.html" class="nav-item">
+                    <i class="fas fa-chart-bar nav-icon"></i> All Results
+                </a>
+                <a href="students.html" class="nav-item">
+                    <i class="fas fa-users nav-icon"></i> Students
+                </a>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="user-card">
+                    <div class="user-avatar" style="background: linear-gradient(135deg, #f59e0b, #d97706);">A</div>
+                    <div class="user-info">
+                        <div class="user-name" id="sidebarName">Administrator</div>
+                        <div class="user-role">Super Admin</div>
+                    </div>
+                </div>
+                <form action="../LogoutServlet" method="POST">
+                    <button type="submit" class="logout-btn">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="topbar">
+                <div class="topbar-title">
+                    <h2>Question Bank</h2>
+                    <p>Manage and organize examination questions.</p>
+                </div>
+            </header>
+
+            <div class="page-content">
+                <div class="card" style="margin-bottom: 24px; overflow:visible;">
+                    <div class="card-body" style="display:flex; align-items:center; gap:16px;">
+                        <div style="flex:1;">
+                            <label class="form-label">Select Examination</label>
+                            <select id="examSelect" class="form-control" style="max-width: 400px; font-weight:600;">
+                                <option value="">-- Choose an Exam --</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" id="questionsSection" style="display:none;">
+                    <div class="card-header">
+                        <div>
+                            <h3 id="examTitle">Exam Questions</h3>
+                            <p>All questions associated with this exam.</p>
+                        </div>
+                        <a id="addQuestionLink" href="#" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Add Question</a>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 50px;">#</th>
+                                    <th>Question Text</th>
+                                    <th style="width: 100px;">Marks</th>
+                                    <th style="width: 120px;">Difficulty</th>
+                                    <th style="text-align:right; width: 100px;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="questionsTableBody">
+                                <tr><td colspan="5" style="text-align:center; padding: 40px;"><div class="spinner" style="margin:auto;"></div></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="noExamMessage" class="empty-state">
+                    <div class="empty-icon"><i class="fas fa-folder-open"></i></div>
+                    <h3>No Exam Selected</h3>
+                    <p>Please select an exam from the dropdown menu above to view its questions.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        fetch('../api/auth/me')
+            .then(res => { if (!res.ok) throw new Error('Not authenticated'); return res.json(); })
+            .then(data => {
+                if (data.userType !== 'Admin') { window.location.href = '../index.html'; return; }
+                if (document.getElementById('sidebarName')) document.getElementById('sidebarName').textContent = data.fullName;
+                loadExams();
+            })
+            .catch(() => window.location.href = '../index.html');
+
+        function loadExams() {
+            fetch('../api/admin/questions')
+                .then(res => res.json())
+                .then(data => {
+                    const select = document.getElementById('examSelect');
+                    if (data.exams && data.exams.length > 0) {
+                        data.exams.forEach(exam => {
+                            const opt = document.createElement('option');
+                            opt.value = exam.examId;
+                            opt.textContent = `${exam.examName} (${exam.status})`;
+                            select.appendChild(opt);
+                        });
+                    }
+                }).catch(()=>{});
+        }
+
+        document.getElementById('examSelect').addEventListener('change', function() {
+            const examId = this.value;
+            if (!examId) {
+                document.getElementById('questionsSection').style.display = 'none';
+                document.getElementById('noExamMessage').style.display = 'block';
+                return;
+            }
+            document.getElementById('questionsSection').style.display = 'block';
+            document.getElementById('noExamMessage').style.display = 'none';
+            document.getElementById('examTitle').textContent = this.options[this.selectedIndex].text;
+            document.getElementById('addQuestionLink').href = `add-question.html?examId=${examId}`;
+            loadQuestions(examId);
+        });
+
+        function loadQuestions(examId) {
+            const tbody = document.getElementById('questionsTableBody');
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding: 40px;"><div class="spinner" style="margin:auto;"></div></td></tr>';
+
+            fetch(`../api/admin/questions?examId=${examId}`)
+                .then(res => res.json())
+                .then(data => {
+                    tbody.innerHTML = '';
+                    if (data.questions && data.questions.length > 0) {
+                        data.questions.forEach((q, i) => {
+                            const isEasy = q.difficultyLevel === 'Easy';
+                            const isHard = q.difficultyLevel === 'Hard';
+                            const diffClass = isEasy ? 'badge-success' : (isHard ? 'badge-danger' : 'badge-warning');
+                            const shortText = q.questionText && q.questionText.length > 80 ? q.questionText.substring(0, 80) + '...' : (q.questionText || '');
+                            
+                            const tr = document.createElement('tr');
+                            tr.innerHTML = `
+                                <td style="color:var(--text-muted); font-weight:600;">${i + 1}</td>
+                                <td title="${q.questionText}" style="font-weight:500;">${shortText}</td>
+                                <td><span style="font-weight:700;">${q.marks}</span></td>
+                                <td><span class="badge ${diffClass}">${q.difficultyLevel || 'Medium'}</span></td>
+                                <td style="text-align:right;">
+                                    <button onclick="deleteQuestion(${q.questionId}, ${examId})" class="btn btn-ghost btn-sm" style="color:var(--danger);" title="Delete Question"><i class="fas fa-trash"></i></button>
+                                </td>
+                            `;
+                            tbody.appendChild(tr);
+                        });
+                    } else {
+                        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:40px; color:var(--text-muted);">No questions found in this exam.</td></tr>';
+                    }
+                })
+                .catch(() => { tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--danger);">Error loading questions.</td></tr>'; });
+        }
+
+        function deleteQuestion(questionId, examId) {
+            if (!confirm('Are you sure you want to delete this question?')) return;
+            fetch(`../api/admin/questions?questionId=${questionId}`, { method: 'DELETE' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) loadQuestions(examId);
+                    else alert('Failed to delete: ' + (data.error || 'Unknown error'));
+                })
+                .catch(() => alert('Network Error.'));
+        }
+    </script>
+</body>
+</html>

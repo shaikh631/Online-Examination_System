@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Available Exams | OES</title>
+    <link rel="stylesheet" href="../css/style.css?v=1.1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <div class="logo-icon"><i class="fas fa-graduation-cap"></i></div>
+                <h1>OES Portal</h1>
+                <p>Student Area</p>
+            </div>
+            
+            <div class="sidebar-nav">
+                <div class="nav-section-title">Menu</div>
+                <a href="dashboard.html" class="nav-item">
+                    <i class="fas fa-home nav-icon"></i> Dashboard
+                </a>
+                <a href="available-exams.html" class="nav-item active">
+                    <i class="fas fa-file-alt nav-icon"></i> Available Exams
+                </a>
+                <a href="my-results.html" class="nav-item">
+                    <i class="fas fa-chart-line nav-icon"></i> My Results
+                </a>
+            </div>
+            <div class="sidebar-footer">
+                <div class="user-card">
+                    <div class="user-avatar" style="background: linear-gradient(135deg, #6366f1, #4f46e5);">S</div>
+                    <div class="user-info">
+                        <div class="user-name" id="sidebarName">Student</div>
+                        <div class="user-role">OES Student</div>
+                    </div>
+                </div>
+                <form action="../LogoutServlet" method="POST">
+                    <button type="submit" class="logout-btn">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="topbar">
+                <div class="topbar-title">
+                    <h2>Available Exams</h2>
+                    <p>Select an exam below to begin your assessment.</p>
+                </div>
+            </header>
+
+            <div class="page-content">
+                <div id="examsGrid" class="exams-grid">
+                    <div class="loading-spinner">
+                        <div class="spinner"></div>
+                        <p>Loading your exams...</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        fetch('../api/auth/me')
+            .then(res => {
+                if (!res.ok) throw new Error('Not authenticated');
+                return res.json();
+            })
+            .then(data => {
+                if (data.userType !== 'Student') { window.location.href = '../index.html'; return; }
+                if (document.getElementById('sidebarName')) {
+                    document.getElementById('sidebarName').textContent = data.fullName;
+                    const avatar = document.querySelector('.user-avatar');
+                    if (avatar) avatar.textContent = data.fullName.charAt(0).toUpperCase();
+                }
+                return fetch('../api/student/exams/available');
+            })
+            .then(res => res.json())
+            .then(data => {
+                const grid = document.getElementById('examsGrid');
+                grid.innerHTML = '';
+                
+                if (data.exams && data.exams.length > 0) {
+                    data.exams.forEach(exam => {
+                        const card = document.createElement('div');
+                        card.className = 'exam-card';
+                        
+                        const instructions = exam.instructions ? exam.instructions : "Read all questions carefully before answering.";
+                        
+                        card.innerHTML = `
+                            <div class="exam-card-header">
+                                <div class="exam-card-icon"><i class="fas fa-file-signature"></i></div>
+                                <span class="badge badge-success">Available</span>
+                            </div>
+                            <h3>${exam.examName}</h3>
+                            
+                            <div class="exam-meta">
+                                <div class="exam-meta-item">
+                                    <span class="meta-label">Questions</span>
+                                    <span class="meta-value">${exam.totalQuestions}</span>
+                                </div>
+                                <div class="exam-meta-item">
+                                    <span class="meta-label">Total Marks</span>
+                                    <span class="meta-value">${exam.totalMarks}</span>
+                                </div>
+                                <div class="exam-meta-item">
+                                    <span class="meta-label">Duration</span>
+                                    <span class="meta-value">${exam.durationMinutes} min</span>
+                                </div>
+                                <div class="exam-meta-item">
+                                    <span class="meta-label">Passing</span>
+                                    <span class="meta-value">${exam.passingMarks}</span>
+                                </div>
+                            </div>
+                            
+                            <div class="exam-instructions-box">
+                                <i class="fas fa-info-circle"></i> ${instructions}
+                            </div>
+                            
+                            <a href="exam.html?examId=${exam.examId}" class="btn btn-primary btn-block" style="margin-top: auto;">
+                                Start Exam <i class="fas fa-arrow-right" style="margin-left: 6px;"></i>
+                            </a>
+                        `;
+                        grid.appendChild(card);
+                    });
+                } else {
+                    grid.innerHTML = `
+                        <div class="empty-state" style="grid-column: 1 / -1;">
+                            <div class="empty-icon">📝</div>
+                            <h3>No Exams Available</h3>
+                            <p>There are currently no active exams available for you to take.</p>
+                        </div>
+                    `;
+                }
+            })
+            .catch(err => {
+                if (err.message === 'Not authenticated') {
+                    window.location.href = '../index.html';
+                } else {
+                    document.getElementById('examsGrid').innerHTML = '<div class="alert alert-error">Failed to load exams. Please try again.</div>';
+                }
+            });
+    </script>
+</body>
+</html>

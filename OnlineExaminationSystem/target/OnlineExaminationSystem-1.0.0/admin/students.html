@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Students | OES Admin</title>
+    <link rel="stylesheet" href="../css/style.css?v=1.1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <div class="logo-icon"><i class="fas fa-shield-alt"></i></div>
+                <h1>OES Admin</h1>
+                <p>Management Portal</p>
+            </div>
+            
+            <div class="sidebar-nav">
+                <div class="nav-section-title">Core Modules</div>
+                <a href="dashboard.html" class="nav-item">
+                    <i class="fas fa-home nav-icon"></i> Dashboard
+                </a>
+                <a href="exams.html" class="nav-item">
+                    <i class="fas fa-book-open nav-icon"></i> Manage Exams
+                </a>
+                <a href="questions.html" class="nav-item">
+                    <i class="fas fa-list-ul nav-icon"></i> Question Bank
+                </a>
+                
+                <div class="nav-section-title">Reports</div>
+                <a href="results.html" class="nav-item">
+                    <i class="fas fa-chart-bar nav-icon"></i> All Results
+                </a>
+                <a href="students.html" class="nav-item active">
+                    <i class="fas fa-users nav-icon"></i> Students
+                </a>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="user-card">
+                    <div class="user-avatar" style="background: linear-gradient(135deg, #f59e0b, #d97706);">A</div>
+                    <div class="user-info">
+                        <div class="user-name" id="sidebarName">Administrator</div>
+                        <div class="user-role">Super Admin</div>
+                    </div>
+                </div>
+                <form action="../LogoutServlet" method="POST">
+                    <button type="submit" class="logout-btn">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="topbar">
+                <div class="topbar-title">
+                    <h2>Student Management</h2>
+                    <p>View directory and manage account access.</p>
+                </div>
+            </header>
+
+            <div class="page-content">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon blue"><i class="fas fa-user-graduate"></i></div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="totalStudents">--</div>
+                            <div class="stat-label">Total Registered</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon green"><i class="fas fa-user-check"></i></div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="activeStudents" style="color:var(--success);">--</div>
+                            <div class="stat-label">Active Accounts</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon red"><i class="fas fa-user-lock"></i></div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="inactiveStudents" style="color:var(--danger);">--</div>
+                            <div class="stat-label">Inactive / Blocked</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header" style="flex-wrap: wrap; gap:16px;">
+                        <div>
+                            <h3>Student Directory</h3>
+                        </div>
+                        <div style="min-width: 300px;">
+                            <input type="text" id="searchInput" class="form-control" placeholder="Search by name, enrollment or username..." style="border-radius: 30px;">
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 50px;">#</th>
+                                    <th>Student Details</th>
+                                    <th>Enrollment</th>
+                                    <th>Branch / Sem</th>
+                                    <th>Status</th>
+                                    <th style="text-align:right;">Access Control</th>
+                                </tr>
+                            </thead>
+                            <tbody id="studentsTableBody">
+                                <tr><td colspan="6" style="text-align:center; padding: 40px;"><div class="spinner" style="margin:auto;"></div></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let allStudents = [];
+
+        fetch('../api/auth/me')
+            .then(res => {
+                if (!res.ok) throw new Error('Not authenticated');
+                return res.json();
+            })
+            .then(data => {
+                if (data.userType !== 'Admin') { window.location.href = '../index.html'; return; }
+                loadStudents();
+            })
+            .catch(() => window.location.href = '../index.html');
+
+        function loadStudents() {
+            fetch('../api/admin/students')
+                .then(res => res.json())
+                .then(data => {
+                    allStudents = data.students || [];
+                    updateSummary(allStudents);
+                    renderTable(allStudents);
+                })
+                .catch(() => {
+                    document.getElementById('studentsTableBody').innerHTML = '<tr><td colspan="6" style="text-align:center; padding:30px; color:var(--danger);">Failed to load students.</td></tr>';
+                });
+        }
+
+        function updateSummary(students) {
+            const active = students.filter(s => s.status === 'Active').length;
+            document.getElementById('totalStudents').textContent = students.length;
+            document.getElementById('activeStudents').textContent = active;
+            document.getElementById('inactiveStudents').textContent = students.length - active;
+        }
+
+        function renderTable(students) {
+            const tbody = document.getElementById('studentsTableBody');
+            tbody.innerHTML = '';
+            
+            if (students.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:30px; color:var(--text-muted);">No students found.</td></tr>';
+                return;
+            }
+            
+            students.forEach((s, i) => {
+                const isAct = s.status === 'Active';
+                const statusClass = isAct ? 'badge-success' : 'badge-danger';
+                const toggleLabel = isAct ? '<i class="fas fa-lock"></i> Deactivate' : '<i class="fas fa-unlock"></i> Activate';
+                const nextStatus = isAct ? 'Inactive' : 'Active';
+                const toggleClass = isAct ? 'btn-outline' : 'btn-primary';
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="color:var(--text-muted); font-weight:600;">${i + 1}</td>
+                    <td>
+                        <div style="font-weight:600; color:var(--text);">${s.fullName || 'Unknown'}</div>
+                        <div style="font-size:11px; color:var(--text-muted);">@${s.username}</div>
+                    </td>
+                    <td style="font-weight:500;">${s.enrollmentNumber || 'N/A'}</td>
+                    <td>
+                        <div style="font-weight:500;">${s.branch || 'N/A'}</div>
+                        <div style="font-size:11px; color:var(--text-muted);">Semester ${s.semester || 'N/A'}</div>
+                    </td>
+                    <td><span class="badge ${statusClass}">${s.status}</span></td>
+                    <td style="text-align:right;">
+                        <button class="btn ${toggleClass} btn-sm" onclick="toggleStatus(${s.userId}, '${nextStatus}')">${toggleLabel}</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function toggleStatus(userId, newStatus) {
+            if(!confirm(`Are you sure you want to ${newStatus === 'Active' ? 'activate' : 'deactivate'} this student account?`)) return;
+            
+            const formData = new URLSearchParams();
+            formData.append('action', 'updateStatus');
+            formData.append('userId', userId);
+            formData.append('status', newStatus);
+
+            fetch('../api/admin/students', {
+                method: 'POST',
+                body: formData,
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) loadStudents();
+                else alert('Failed to update status.');
+            })
+            .catch(() => alert('Network error.'));
+        }
+
+        document.getElementById('searchInput').addEventListener('input', function() {
+            const term = this.value.toLowerCase();
+            const filtered = allStudents.filter(s =>
+                (s.fullName || '').toLowerCase().includes(term) ||
+                (s.username || '').toLowerCase().includes(term) ||
+                (s.enrollmentNumber || '').toLowerCase().includes(term)
+            );
+            renderTable(filtered);
+            updateSummary(filtered);
+        });
+    </script>
+</body>
+</html>

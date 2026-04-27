@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Question | OES Admin</title>
+    <link rel="stylesheet" href="../css/style.css?v=1.1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <div class="logo-icon"><i class="fas fa-shield-alt"></i></div>
+                <h1>OES Admin</h1>
+                <p>Management Portal</p>
+            </div>
+            
+            <div class="sidebar-nav">
+                <div class="nav-section-title">Core Modules</div>
+                <a href="dashboard.html" class="nav-item">
+                    <i class="fas fa-home nav-icon"></i> Dashboard
+                </a>
+                <a href="exams.html" class="nav-item active">
+                    <i class="fas fa-book-open nav-icon"></i> Manage Exams
+                </a>
+                <a href="questions.html" class="nav-item">
+                    <i class="fas fa-list-ul nav-icon"></i> Question Bank
+                </a>
+                
+                <div class="nav-section-title">Reports</div>
+                <a href="results.html" class="nav-item">
+                    <i class="fas fa-chart-bar nav-icon"></i> All Results
+                </a>
+                <a href="students.html" class="nav-item">
+                    <i class="fas fa-users nav-icon"></i> Students
+                </a>
+            </div>
+
+            <div class="sidebar-footer">
+                <form action="../LogoutServlet" method="POST">
+                    <button type="submit" class="nav-item" style="width:100%; border:none; background:transparent; justify-content:flex-start; padding: 10px 12px; color:#ef4444;">
+                        <i class="fas fa-sign-out-alt nav-icon"></i> Logout
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="topbar">
+                <div class="topbar-title">
+                    <h2>Add Question</h2>
+                    <p id="examSubTitle">Configuring question for exam...</p>
+                </div>
+                <div class="topbar-actions">
+                    <a id="backBtn" href="questions.html" class="btn btn-outline"><i class="fas fa-arrow-left"></i> Back</a>
+                </div>
+            </header>
+
+            <div class="page-content" style="max-width: 800px; margin: 0 auto;">
+                <div id="errorMsg" class="alert alert-error" style="display:none;"></div>
+                <div id="successMsg" class="alert alert-success" style="display:none;"></div>
+
+                <div class="card">
+                    <div class="card-body">
+                        <form id="addQuestionForm">
+                            <input type="hidden" name="examId" id="examIdInput">
+                            
+                            <div class="form-group">
+                                <label class="form-label">Question Text *</label>
+                                <textarea name="questionText" class="form-control" rows="4" required placeholder="Enter the question here..."></textarea>
+                            </div>
+                            
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">Marks *</label>
+                                    <input type="number" name="marks" class="form-control" required min="1" value="2">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Difficulty Level *</label>
+                                    <select name="difficultyLevel" class="form-control" required>
+                                        <option value="Easy">Easy</option>
+                                        <option value="Medium" selected>Medium</option>
+                                        <option value="Hard">Hard</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <hr style="margin: 24px 0; border: 0; border-top: 1px solid var(--border);">
+                            <h4 style="margin-bottom: 16px;">Multiple Choice Options</h4>
+                            
+                            <div class="form-group">
+                                <div style="display:flex; gap:12px; align-items:center; margin-bottom:12px;">
+                                    <input type="radio" name="correctOption" value="A" required checked>
+                                    <div style="flex:1;">
+                                        <label class="form-label" style="font-size:12px; margin-bottom:4px;">Option A</label>
+                                        <input type="text" name="optionA" class="form-control" required placeholder="First option...">
+                                    </div>
+                                </div>
+                                
+                                <div style="display:flex; gap:12px; align-items:center; margin-bottom:12px;">
+                                    <input type="radio" name="correctOption" value="B">
+                                    <div style="flex:1;">
+                                        <label class="form-label" style="font-size:12px; margin-bottom:4px;">Option B</label>
+                                        <input type="text" name="optionB" class="form-control" required placeholder="Second option...">
+                                    </div>
+                                </div>
+                                
+                                <div style="display:flex; gap:12px; align-items:center; margin-bottom:12px;">
+                                    <input type="radio" name="correctOption" value="C">
+                                    <div style="flex:1;">
+                                        <label class="form-label" style="font-size:12px; margin-bottom:4px;">Option C</label>
+                                        <input type="text" name="optionC" class="form-control" placeholder="Third option (optional)">
+                                    </div>
+                                </div>
+                                
+                                <div style="display:flex; gap:12px; align-items:center;">
+                                    <input type="radio" name="correctOption" value="D">
+                                    <div style="flex:1;">
+                                        <label class="form-label" style="font-size:12px; margin-bottom:4px;">Option D</label>
+                                        <input type="text" name="optionD" class="form-control" placeholder="Fourth option (optional)">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <p style="font-size:12px; color:var(--text-muted); margin-top:16px;">
+                                <i class="fas fa-info-circle"></i> Mark the radio button next to the correct answer.
+                            </p>
+                            
+                            <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:32px;">
+                                <button type="reset" class="btn btn-outline">Clear</button>
+                                <button type="submit" class="btn btn-primary" id="submitBtn">
+                                    <i class="fas fa-plus"></i> Add to Exam
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const examId = urlParams.get('examId');
+        
+        if (!examId) window.location.href = 'exams.html';
+        document.getElementById('examIdInput').value = examId;
+        document.getElementById('backBtn').href = `view-exam.html?examId=${examId}`;
+
+        fetch(`../api/admin/exam/view?examId=${examId}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.exam) document.getElementById('examSubTitle').textContent = `Exam: ${data.exam.examName}`;
+            });
+
+        document.getElementById('addQuestionForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            const err = document.getElementById('errorMsg');
+            const suc = document.getElementById('successMsg');
+            
+            btn.disabled = true;
+            btn.innerHTML = '<div class="spinner" style="width:14px; height:14px; border-width:2px; display:inline-block; margin-right:6px;"></div> Adding...';
+            err.style.display = 'none';
+            suc.style.display = 'none';
+            
+            fetch('../api/admin/question/add', {
+                method: 'POST',
+                body: new URLSearchParams(new FormData(this)),
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    suc.textContent = data.message;
+                    suc.style.display = 'flex';
+                    this.reset();
+                    document.getElementById('examIdInput').value = examId;
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else throw new Error(data.error);
+            })
+            .catch(e => {
+                err.textContent = e.message;
+                err.style.display = 'flex';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            })
+            .finally(() => {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-plus"></i> Add to Exam';
+            });
+        });
+    </script>
+</body>
+</html>

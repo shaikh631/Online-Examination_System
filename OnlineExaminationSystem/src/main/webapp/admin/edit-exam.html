@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Exam | OES Admin</title>
+    <link rel="stylesheet" href="../css/style.css?v=1.1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <div class="logo-icon"><i class="fas fa-shield-alt"></i></div>
+                <h1>OES Admin</h1>
+                <p>Management Portal</p>
+            </div>
+            
+            <div class="sidebar-nav">
+                <div class="nav-section-title">Core Modules</div>
+                <a href="dashboard.html" class="nav-item">
+                    <i class="fas fa-home nav-icon"></i> Dashboard
+                </a>
+                <a href="exams.html" class="nav-item active">
+                    <i class="fas fa-book-open nav-icon"></i> Manage Exams
+                </a>
+                <a href="questions.html" class="nav-item">
+                    <i class="fas fa-list-ul nav-icon"></i> Question Bank
+                </a>
+                
+                <div class="nav-section-title">Reports</div>
+                <a href="results.html" class="nav-item">
+                    <i class="fas fa-chart-bar nav-icon"></i> All Results
+                </a>
+                <a href="students.html" class="nav-item">
+                    <i class="fas fa-users nav-icon"></i> Students
+                </a>
+            </div>
+
+            <div class="sidebar-footer">
+                <form action="../LogoutServlet" method="POST">
+                    <button type="submit" class="nav-item" style="width:100%; border:none; background:transparent; justify-content:flex-start; padding: 10px 12px; color:#ef4444;">
+                        <i class="fas fa-sign-out-alt nav-icon"></i> Logout
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="topbar">
+                <div class="topbar-title">
+                    <h2>Edit Configuration</h2>
+                    <p>Modify examination parameters and status.</p>
+                </div>
+                <div class="topbar-actions">
+                    <a href="exams.html" class="btn btn-outline"><i class="fas fa-arrow-left"></i> Back to List</a>
+                    <a id="viewExamLink" href="#" class="btn btn-info"><i class="fas fa-eye"></i> View Questions</a>
+                </div>
+            </header>
+
+            <div class="page-content" style="max-width: 900px; margin: 0 auto;">
+                <div id="feedbackMessage" class="alert" style="display:none;"></div>
+
+                <div id="loadingState" class="empty-state">
+                    <div class="spinner" style="margin: 0 auto 16px;"></div>
+                    <p>Loading configuration...</p>
+                </div>
+
+                <div id="editFormCard" class="card" style="display:none;">
+                    <div class="card-header" style="background: var(--surface-2); padding: 24px; border-bottom: 1px solid var(--border);">
+                        <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+                            <div>
+                                <h2 id="examNameHeader" style="margin-bottom: 4px;"></h2>
+                                <p style="font-size:12px; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:0.05em;" id="examIdLabel"></p>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: 12px;">
+                                <span style="font-size:12px; font-weight:600; color:var(--text-muted);">Current Status:</span>
+                                <span id="currentStatus" class="badge"></span>
+                            </div>
+                        </div>
+                        <div style="margin-top: 16px; padding-top: 16px; border-top: 1px dashed #cbd5e1; display: flex; gap: 8px;">
+                            <button id="publishBtn" class="btn btn-sm btn-success" onclick="changeStatus('publish')"><i class="fas fa-globe"></i> Publish Exam</button>
+                            <button id="draftBtn" class="btn btn-sm btn-warning" onclick="changeStatus('draft')"><i class="fas fa-pencil-alt"></i> Set to Draft</button>
+                            <button id="closeBtn" class="btn btn-sm btn-danger" onclick="changeStatus('close')"><i class="fas fa-lock"></i> Close Exam</button>
+                        </div>
+                    </div>
+
+                    <div class="card-body" style="padding: 30px;">
+                        <form id="editExamForm">
+                            <input type="hidden" id="examId" name="examId">
+
+                            <div class="form-row">
+                                <div class="form-group" style="flex:2;">
+                                    <label class="form-label">Exam Name *</label>
+                                    <input type="text" id="examName" name="examName" class="form-control" required>
+                                </div>
+                                <div class="form-group" style="flex:1;">
+                                    <label class="form-label">Subject ID *</label>
+                                    <input type="number" id="subjectId" name="subjectId" class="form-control" required min="1">
+                                </div>
+                            </div>
+                            
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">Exam Date</label>
+                                    <input type="date" id="examDate" name="examDate" class="form-control">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Start Time</label>
+                                    <input type="time" id="startTime" name="startTime" class="form-control">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">End Time</label>
+                                    <input type="time" id="endTime" name="endTime" class="form-control">
+                                </div>
+                            </div>
+                            
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">Duration (Minutes) *</label>
+                                    <input type="number" id="durationMinutes" name="durationMinutes" class="form-control" required min="1">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Total Questions *</label>
+                                    <input type="number" id="totalQuestions" name="totalQuestions" class="form-control" required min="1">
+                                </div>
+                            </div>
+                            
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label class="form-label">Total Marks *</label>
+                                    <input type="number" id="totalMarks" name="totalMarks" class="form-control" required min="1">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Passing Marks *</label>
+                                    <input type="number" id="passingMarks" name="passingMarks" class="form-control" required min="0">
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">Instructions</label>
+                                <textarea id="instructions" name="instructions" class="form-control" rows="4"></textarea>
+                            </div>
+                            
+                            <div class="form-group" style="background:var(--surface-2); padding:16px; border-radius:var(--radius-sm); border:1px solid var(--border);">
+                                <label style="display:flex; align-items:center; gap:10px; cursor:pointer; margin-bottom:12px;">
+                                    <input type="checkbox" id="shuffleQuestions" name="shuffleQuestions" value="true" style="transform: scale(1.2);">
+                                    <span style="font-weight:600; color:var(--text);">Shuffle Questions order for each student</span>
+                                </label>
+                                <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
+                                    <input type="checkbox" id="showResultsImmediately" name="showResultsImmediately" value="true" style="transform: scale(1.2);">
+                                    <span style="font-weight:600; color:var(--text);">Show Results Immediately After Submission</span>
+                                </label>
+                            </div>
+                            
+                            <div style="display:flex; justify-content:flex-end; margin-top:24px;">
+                                <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+                                    <i class="fas fa-save"></i> Save Configuration
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const examId = urlParams.get('examId');
+
+        if (!examId) window.location.href = 'exams.html';
+
+        fetch('../api/auth/me')
+            .then(res => { if (!res.ok) throw new Error('Not authenticated'); return res.json(); })
+            .then(data => { if (data.userType !== 'Admin') window.location.href = '../index.html'; else loadExam(); })
+            .catch(() => window.location.href = '../index.html');
+
+        function loadExam() {
+            fetch(`../api/admin/exam/edit?examId=${examId}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.error) { document.getElementById('loadingState').innerHTML = `<p style="color:red;">${data.error}</p>`; return; }
+
+                    const exam = data.exam;
+                    document.getElementById('loadingState').style.display = 'none';
+                    document.getElementById('editFormCard').style.display = 'block';
+
+                    document.getElementById('examNameHeader').textContent = exam.examName;
+                    document.getElementById('examIdLabel').textContent = 'EXAM ID: #' + exam.examId;
+                    document.getElementById('viewExamLink').href = 'view-exam.html?examId=' + exam.examId;
+
+                    document.getElementById('examId').value = exam.examId;
+                    document.getElementById('examName').value = exam.examName || '';
+                    document.getElementById('subjectId').value = exam.subjectId || '';
+                    document.getElementById('totalQuestions').value = exam.totalQuestions || '';
+                    document.getElementById('totalMarks').value = exam.totalMarks || '';
+                    document.getElementById('durationMinutes').value = exam.durationMinutes || '';
+                    document.getElementById('passingMarks').value = exam.passingMarks || '';
+                    document.getElementById('instructions').value = exam.instructions || '';
+                    document.getElementById('shuffleQuestions').checked = exam.shuffleQuestions;
+                    document.getElementById('showResultsImmediately').checked = exam.showResultsImmediately;
+
+                    if (exam.examDate) {
+                        const d = new Date(exam.examDate);
+                        if (!isNaN(d.getTime())) document.getElementById('examDate').value = d.toISOString().split('T')[0];
+                    }
+                    if (exam.startTime) document.getElementById('startTime').value = exam.startTime.substring(0, 5);
+                    if (exam.endTime) document.getElementById('endTime').value = exam.endTime.substring(0, 5);
+
+                    updateStatusUI(exam.status);
+                })
+                .catch(() => document.getElementById('loadingState').innerHTML = `<p style="color:red;">Error loading exam.</p>`);
+        }
+
+        function updateStatusUI(status) {
+            const badge = document.getElementById('currentStatus');
+            badge.textContent = status;
+            badge.className = 'badge ' + (status === 'Published' ? 'badge-success' : status === 'Draft' ? 'badge-warning' : 'badge-danger');
+
+            document.getElementById('publishBtn').style.display = status === 'Published' ? 'none' : '';
+            document.getElementById('draftBtn').style.display = status === 'Draft' ? 'none' : '';
+            document.getElementById('closeBtn').style.display = status === 'Closed' ? 'none' : '';
+        }
+
+        function changeStatus(action) {
+            const label = action === 'publish' ? 'Publish' : action === 'close' ? 'Close' : 'set to Draft';
+            if (!confirm(`Are you sure you want to ${label} this exam?`)) return;
+
+            const formData = new URLSearchParams();
+            formData.append('action', action);
+            formData.append('examId', examId);
+
+            fetch('../api/admin/exam/edit', {
+                method: 'POST',
+                body: formData,
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) { showMessage('Status updated!', 'success'); loadExam(); }
+                else showMessage(data.error || 'Failed to update status', 'error');
+            })
+            .catch(() => showMessage('Network error', 'error'));
+        }
+
+        document.getElementById('editExamForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+
+            fetch('../api/admin/exam/edit', {
+                method: 'POST',
+                body: new URLSearchParams(new FormData(this)),
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    showMessage('Configuration saved successfully!', 'success');
+                    document.getElementById('examNameHeader').textContent = document.getElementById('examName').value;
+                } else showMessage(data.error || 'Update failed', 'error');
+            })
+            .catch(() => showMessage('Network error occurred.', 'error'))
+            .finally(() => { btn.disabled = false; btn.innerHTML = '<i class="fas fa-save"></i> Save Configuration'; });
+        });
+
+        function showMessage(text, type) {
+            const el = document.getElementById('feedbackMessage');
+            el.innerHTML = type === 'success' ? `<i class="fas fa-check-circle"></i> ${text}` : `<i class="fas fa-exclamation-triangle"></i> ${text}`;
+            el.className = 'alert alert-' + type;
+            el.style.display = 'flex';
+            setTimeout(() => el.style.display = 'none', 4000);
+        }
+    </script>
+</body>
+</html>

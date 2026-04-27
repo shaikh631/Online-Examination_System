@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Exams | OES Admin</title>
+    <link rel="stylesheet" href="../css/style.css?v=1.1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-layout">
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <div class="logo-icon"><i class="fas fa-shield-alt"></i></div>
+                <h1>OES Admin</h1>
+                <p>Management Portal</p>
+            </div>
+            
+            <div class="sidebar-nav">
+                <div class="nav-section-title">Core Modules</div>
+                <a href="dashboard.html" class="nav-item">
+                    <i class="fas fa-home nav-icon"></i> Dashboard
+                </a>
+                <a href="exams.html" class="nav-item active">
+                    <i class="fas fa-book-open nav-icon"></i> Manage Exams
+                </a>
+                <a href="questions.html" class="nav-item">
+                    <i class="fas fa-list-ul nav-icon"></i> Question Bank
+                </a>
+                
+                <div class="nav-section-title">Reports</div>
+                <a href="results.html" class="nav-item">
+                    <i class="fas fa-chart-bar nav-icon"></i> All Results
+                </a>
+                <a href="students.html" class="nav-item">
+                    <i class="fas fa-users nav-icon"></i> Students
+                </a>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="user-card">
+                    <div class="user-avatar" style="background: linear-gradient(135deg, #f59e0b, #d97706);">A</div>
+                    <div class="user-info">
+                        <div class="user-name" id="sidebarName">Administrator</div>
+                        <div class="user-role">Super Admin</div>
+                    </div>
+                </div>
+                <form action="../LogoutServlet" method="POST">
+                    <button type="submit" class="logout-btn">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="topbar">
+                <div class="topbar-title">
+                    <h2>Manage Exams</h2>
+                    <p>Create, view, and modify examination parameters.</p>
+                </div>
+                <div class="topbar-actions">
+                    <a href="create-exam.html" class="btn btn-primary"><i class="fas fa-plus"></i> New Exam</a>
+                </div>
+            </header>
+
+            <div class="page-content">
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h3>All Examinations</h3>
+                            <p>Complete list of drafts, published, and closed exams.</p>
+                        </div>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Title</th>
+                                    <th>Questions</th>
+                                    <th>Marks</th>
+                                    <th>Duration</th>
+                                    <th>Status</th>
+                                    <th style="text-align:right;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="examsTableBody">
+                                <tr><td colspan="7" style="text-align:center; padding: 40px;"><div class="spinner" style="margin:auto;"></div></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        fetch('../api/auth/me')
+            .then(res => {
+                if (!res.ok) throw new Error('Not authenticated');
+                return res.json();
+            })
+            .then(data => {
+                if (data.userType !== 'Admin') { window.location.href = '../index.html'; return; }
+                if (document.getElementById('sidebarName')) document.getElementById('sidebarName').textContent = data.fullName;
+                return fetch('../api/exams');
+            })
+            .then(res => res.json())
+            .then(data => {
+                const tbody = document.getElementById('examsTableBody');
+                tbody.innerHTML = '';
+                
+                if (data.exams && data.exams.length > 0) {
+                    data.exams.forEach(exam => {
+                        const tr = document.createElement('tr');
+                        tr.setAttribute('data-exam-id', exam.examId);
+                        
+                        const badgeClass = exam.status === 'Published' ? 'badge-success' : (exam.status === 'Closed' ? 'badge-danger' : 'badge-warning');
+                        
+                        tr.innerHTML = `
+                            <td style="color:var(--text-muted);">#${exam.examId}</td>
+                            <td style="font-weight:600; color:var(--primary);">${exam.examName}</td>
+                            <td>${exam.totalQuestions}</td>
+                            <td>${exam.totalMarks}</td>
+                            <td><i class="fas fa-clock" style="color:var(--text-light); margin-right:4px;"></i>${exam.durationMinutes}m</td>
+                            <td><span class="badge ${badgeClass}">${exam.status}</span></td>
+                            <td style="text-align:right;">
+                                <a href="view-exam.html?examId=${exam.examId}" class="btn btn-ghost btn-sm" title="View"><i class="fas fa-eye"></i></a>
+                                <a href="edit-exam.html?examId=${exam.examId}" class="btn btn-ghost btn-sm" title="Edit"><i class="fas fa-edit"></i></a>
+                                <button onclick="deleteExam(${exam.examId})" class="btn btn-ghost btn-sm" style="color:var(--danger);" title="Delete"><i class="fas fa-trash"></i></button>
+                            </td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                } else {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:40px; color:var(--text-muted);">No exams found. Click "New Exam" to get started.</td></tr>';
+                }
+            })
+            .catch(err => {
+                if (err.message === 'Not authenticated') window.location.href = '../index.html';
+            });
+
+        function deleteExam(examId) {
+            if (confirm('Are you sure you want to delete this exam? This action is permanent and will delete all associated questions and student results.')) {
+                fetch(`../api/admin/exam/edit?examId=${examId}`, { method: 'DELETE' })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        const row = document.querySelector(`tr[data-exam-id="${examId}"]`);
+                        if (row) row.remove();
+                    } else {
+                        alert('Delete failed: ' + (data.error || 'Unknown error'));
+                    }
+                })
+                .catch(err => alert('Network error. Please try again.'));
+            }
+        }
+    </script>
+</body>
+</html>

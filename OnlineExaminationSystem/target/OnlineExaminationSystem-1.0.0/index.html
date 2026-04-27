@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Examination System - Login</title>
+    <link rel="stylesheet" href="css/style.css?v=1.1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="auth-body">
+    <div class="auth-card">
+        <!-- Left: Form -->
+        <div class="auth-form-side">
+            <h1>Welcome Back</h1>
+            <p class="auth-sub">Log in to your Online Examination account</p>
+
+            <div id="errorMessage" class="alert alert-error"></div>
+
+            <form id="loginForm">
+                <div class="auth-input-group">
+                    <select id="userType" name="userType" required>
+                        <option value="" disabled selected>Select Role</option>
+                        <option value="Admin">Admin</option>
+                        <option value="Student">Student</option>
+                    </select>
+                    <i class="fas fa-user-shield input-icon"></i>
+                </div>
+
+                <div class="auth-input-group">
+                    <input type="text" id="username" name="username" placeholder="Username" required>
+                    <i class="fas fa-user input-icon"></i>
+                </div>
+
+                <div class="auth-input-group">
+                    <input type="password" id="password" name="password" placeholder="Password" required>
+                    <i class="fas fa-lock input-icon"></i>
+                </div>
+
+                <button type="submit" class="auth-submit-btn">Sign In</button>
+            </form>
+
+            <div class="auth-demo">
+                Admin: admin / admin123<br>
+                Student: student1 / student123
+            </div>
+        </div>
+
+        <!-- Right: Branding -->
+        <div class="auth-brand">
+            <div class="brand-logo">🎓</div>
+            <h2>OES Platform</h2>
+            <p>Advanced digital assessment platform for modern institutions. Secure, reliable, and easy to use.</p>
+            <a href="register.html" class="auth-outline-btn">Create Student Account</a>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const err = document.getElementById('errorMessage');
+            err.classList.remove('visible');
+            
+            const formData = new URLSearchParams(new FormData(this));
+
+            fetch('api/login', {
+                method: 'POST',
+                body: formData,
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    window.location.href = data.redirect;
+                } else {
+                    const err = document.getElementById('errorMessage');
+                    err.textContent = data.error || 'Login failed';
+                    err.classList.add('visible');
+                }
+            })
+            .catch(() => {
+                const err = document.getElementById('errorMessage');
+                err.textContent = 'Server error occurred.';
+                err.classList.add('visible');
+            });
+        });
+
+        // Auto-redirect if already logged in
+        fetch('api/auth/me').then(r => r.json()).then(d => {
+            if (d.authenticated) window.location.href = d.userType === 'Admin' ? 'admin/dashboard.html' : 'student/dashboard.html';
+        }).catch(e => {});
+    </script>
+</body>
+</html>

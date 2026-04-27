@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Examination System - Register</title>
+    <link rel="stylesheet" href="css/style.css?v=1.1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="auth-body">
+    <div class="auth-card">
+        
+        <!-- Left: Branding -->
+        <div class="auth-brand">
+            <div class="brand-logo">🎓</div>
+            <h2>Join OES</h2>
+            <p>Create your student account to access available exams and view your performance dashboard.</p>
+            <a href="index.html" class="auth-outline-btn">Already have an account? Login</a>
+        </div>
+
+        <!-- Right: Form -->
+        <div class="auth-form-side">
+            <h1>Register</h1>
+            <p class="auth-sub">Enter your details to create a student account</p>
+
+            <div id="errorMessage" class="alert alert-error" style="display:none;"></div>
+            <div id="successMessage" class="alert alert-success" style="display:none;"></div>
+
+            <form id="registerForm">
+                <div class="auth-input-group">
+                    <input type="text" id="fullName" name="fullName" placeholder="Full Name" required>
+                    <i class="fas fa-id-card input-icon"></i>
+                </div>
+
+                <div class="auth-form-row">
+                    <div class="auth-input-group">
+                        <input type="text" id="username" name="username" placeholder="Username" required>
+                        <i class="fas fa-user input-icon"></i>
+                    </div>
+                    <div class="auth-input-group">
+                        <input type="email" id="email" name="email" placeholder="Email Address" required>
+                        <i class="fas fa-envelope input-icon"></i>
+                    </div>
+                </div>
+
+                <div class="auth-input-group">
+                    <input type="password" id="password" name="password" placeholder="Password (Min 6 chars)" minlength="6" required>
+                    <i class="fas fa-lock input-icon"></i>
+                </div>
+
+                <div class="auth-input-group">
+                    <input type="text" id="enrollmentNumber" name="enrollmentNumber" placeholder="Enrollment No. (e.g. 2024CS001)" required>
+                    <i class="fas fa-graduation-cap input-icon"></i>
+                </div>
+
+                <div class="auth-form-row">
+                    <div class="auth-input-group">
+                        <select id="branch" name="branch" required>
+                            <option value="" disabled selected>Select Branch</option>
+                            <option value="Computer Science">Computer Science</option>
+                            <option value="Information Technology">Information Technology</option>
+                            <option value="Electronics">Electronics</option>
+                            <option value="Mechanical">Mechanical</option>
+                            <option value="Civil">Civil</option>
+                        </select>
+                        <i class="fas fa-book input-icon"></i>
+                    </div>
+                    <div class="auth-input-group">
+                        <select id="semester" name="semester" required>
+                            <option value="" disabled selected>Semester</option>
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                            <option value="6">6</option>
+                            <option value="7">7</option>
+                            <option value="8">8</option>
+                        </select>
+                        <i class="fas fa-calendar-alt input-icon"></i>
+                    </div>
+                </div>
+
+                <button type="submit" id="submitBtn" class="auth-submit-btn">Complete Registration</button>
+            </form>
+        </div>
+
+    </div>
+
+    <script>
+        document.getElementById('registerForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const err = document.getElementById('errorMessage');
+            const suc = document.getElementById('successMessage');
+            const btn = document.getElementById('submitBtn');
+
+            err.classList.remove('visible');
+            suc.classList.remove('visible');
+            btn.disabled = true;
+            btn.textContent = 'Registering...';
+
+            fetch('api/register', {
+                method: 'POST',
+                body: new URLSearchParams(new FormData(this)),
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    suc.textContent = data.message || 'Registration successful!';
+                    suc.classList.add('visible');
+                    setTimeout(() => window.location.href = 'index.html', 2000);
+                } else {
+                    err.textContent = data.error || 'Registration failed.';
+                    err.classList.add('visible');
+                    btn.disabled = false;
+                    btn.textContent = 'Complete Registration';
+                }
+            })
+            .catch(() => {
+                err.textContent = 'Server error.';
+                err.classList.add('visible');
+                btn.disabled = false;
+                btn.textContent = 'Complete Registration';
+            });
+        });
+
+        fetch('api/auth/me').then(r => r.json()).then(d => {
+            if (d.authenticated) window.location.href = d.userType === 'Admin' ? 'admin/dashboard.html' : 'student/dashboard.html';
+        }).catch(e => {});
+    </script>
+</body>
+</html>

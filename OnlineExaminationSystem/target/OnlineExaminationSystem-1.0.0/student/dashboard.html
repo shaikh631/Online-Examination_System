@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard | OES</title>
+    <link rel="stylesheet" href="../css/style.css?v=1.1">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <div class="logo-icon"><i class="fas fa-graduation-cap"></i></div>
+                <h1>OES Portal</h1>
+                <p>Student Area</p>
+            </div>
+            
+            <div class="sidebar-nav">
+                <div class="nav-section-title">Menu</div>
+                <a href="dashboard.html" class="nav-item active">
+                    <i class="fas fa-home nav-icon"></i> Dashboard
+                </a>
+                <a href="available-exams.html" class="nav-item">
+                    <i class="fas fa-file-alt nav-icon"></i> Available Exams
+                </a>
+                <a href="my-results.html" class="nav-item">
+                    <i class="fas fa-chart-line nav-icon"></i> My Results
+                </a>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="user-card">
+                    <div class="user-avatar" id="avatarInitials" style="background: linear-gradient(135deg, #6366f1, #4f46e5);">S</div>
+                    <div class="user-info">
+                        <div class="user-name" id="sidebarName">Student</div>
+                        <div class="user-role">OES Student</div>
+                    </div>
+                </div>
+                <form action="../LogoutServlet" method="POST">
+                    <button type="submit" class="logout-btn">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="topbar">
+                <div class="topbar-title">
+                    <h2>Welcome back, <span id="studentName">Student</span>! 👋</h2>
+                    <p>Here's an overview of your academic progress.</p>
+                </div>
+                <div class="topbar-actions">
+                    <span class="topbar-badge">
+                        <i class="fas fa-id-card"></i> <span id="enrollmentNumber">...</span>
+                    </span>
+                </div>
+            </header>
+
+            <div class="page-content">
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon purple"><i class="fas fa-clock"></i></div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="upcomingCount">--</div>
+                            <div class="stat-label">Available Exams</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="completedCount">--</div>
+                            <div class="stat-label">Completed Exams</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon blue"><i class="fas fa-award"></i></div>
+                        <div class="stat-info">
+                            <div class="stat-value" id="avgScore">--%</div>
+                            <div class="stat-label">Average Score</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="card" style="flex: 2;">
+                        <div class="card-header">
+                            <div>
+                                <h3>Quick Actions</h3>
+                                <p>Get started with your exams or check past performance.</p>
+                            </div>
+                        </div>
+                        <div class="card-body" style="display:flex; gap:16px;">
+                            <a href="available-exams.html" class="btn btn-primary btn-lg" style="flex:1;">
+                                <i class="fas fa-play-circle"></i> View Available Exams
+                            </a>
+                            <a href="my-results.html" class="btn btn-outline btn-lg" style="flex:1;">
+                                <i class="fas fa-history"></i> Check Results
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="card" style="flex: 1;">
+                        <div class="card-header">
+                            <div>
+                                <h3>Profile Info</h3>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div style="margin-bottom: 12px;">
+                                <span style="font-size:11px; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Full Name</span>
+                                <div style="font-weight:600; font-size:14px;" id="profileName">Loading...</div>
+                            </div>
+                            <div>
+                                <span style="font-size:11px; color:var(--text-muted); text-transform:uppercase; font-weight:600;">Enrollment</span>
+                                <div style="font-weight:600; font-size:14px;" id="profileEnrollment">Loading...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Fetch User Info
+        fetch('../api/auth/me')
+            .then(res => {
+                if (!res.ok) throw new Error('Not authenticated');
+                return res.json();
+            })
+            .then(data => {
+                if (data.userType !== 'Student') {
+                    window.location.href = '../index.html';
+                    return;
+                }
+                
+                document.getElementById('studentName').textContent = data.fullName.split(' ')[0];
+                document.getElementById('sidebarName').textContent = data.fullName;
+                document.getElementById('profileName').textContent = data.fullName;
+                document.getElementById('avatarInitials').textContent = data.fullName.charAt(0);
+                
+                const enr = data.enrollmentNumber || 'Not available';
+                document.getElementById('enrollmentNumber').textContent = enr;
+                document.getElementById('profileEnrollment').textContent = enr;
+            })
+            .catch(err => {
+                if (err.message === 'Not authenticated') window.location.href = '../index.html';
+            });
+
+        // Fetch Stats
+        fetch('../api/student/results')
+            .then(res => res.ok ? res.json() : null)
+            .then(data => {
+                if(data && data.results) {
+                    document.getElementById('completedCount').textContent = data.results.length;
+                    if(data.results.length > 0) {
+                        const avg = data.results.reduce((s, r) => s + (r.percentage || 0), 0) / data.results.length;
+                        document.getElementById('avgScore').textContent = avg.toFixed(1) + '%';
+                    }
+                }
+            }).catch(()=>{});
+
+        fetch('../api/student/exams/available')
+            .then(res => res.ok ? res.json() : null)
+            .then(data => {
+                if(data && data.exams) {
+                    document.getElementById('upcomingCount').textContent = data.exams.length;
+                }
+            }).catch(()=>{});
+    </script>
+</body>
+</html>
